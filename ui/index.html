@@ -4,74 +4,81 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Markdown文档查看器</title>
+    <!-- 引入Element Plus样式 -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <!-- 引入highlight.js样式 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <!-- 自定义样式 -->
     <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <!-- 左侧目录树 -->
+            <aside class="sidebar">
+                <el-tree
+                    ref="tree"
+                    :data="treeData"
+                    :props="defaultProps"
+                    :highlight-current="true"
+                    node-key="path"
+                    :expand-on-click-node="false"
+                    @node-click="handleNodeClick"
+                >
+                    <template #default="{ node, data }">
+                        <span class="custom-tree-node">
+                            <el-icon v-if="data.type === 'directory'"><folder /></el-icon>
+                            <el-icon v-else><document /></el-icon>
+                            <span>{{ node.label }}</span>
+                        </span>
+                    </template>
+                </el-tree>
+            </aside>
+
+            <!-- 右侧内容区域 -->
+            <section class="content-area">
+                <el-tabs 
+                    v-model="activeTab" 
+                    type="card" 
+                    closable 
+                    @tab-remove="removeTab"
+                    class="markdown-tabs"
+                >
+                    <el-tab-pane
+                        v-for="item in openTabs"
+                        :key="item.path"
+                        :label="item.name"
+                        :name="item.path"
+                    >
+                        <div class="tab-content-actions">
+                            <el-switch
+                                v-model="item.isRawMode"
+                                active-text="源码模式"
+                                inactive-text="渲染模式"
+                                @change="() => toggleRawMode(item)"
+                            />
+                        </div>
+                        <div class="markdown-content" v-if="!item.isRawMode" v-html="item.renderedContent"></div>
+                        <pre class="raw-content" v-else>{{ item.content }}</pre>
+                    </el-tab-pane>
+                    
+                    <el-empty v-if="openTabs.length === 0" description="请从左侧目录选择一个Markdown文件"></el-empty>
+                </el-tabs>
+            </section>
+        </div>
+    </div>
+
+    <!-- 引入Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- 引入Element Plus -->
+    <script src="https://unpkg.com/element-plus"></script>
+    <!-- 引入Element Plus图标 -->
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
     <!-- 引入marked.js用于markdown渲染 -->
     <script src="https://cdn.jsdelivr.net/npm/marked@9.1.2/marked.min.js"></script>
     <!-- 引入highlight.js用于代码高亮 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-</head>
-<body>
-    <div class="container">
-        <!-- 顶部工具栏 -->
-        <header class="header">
-            <h1>📝 Markdown文档查看器</h1>
-            <div class="toolbar">
-                <input type="text" id="directoryInput" placeholder="输入目录路径 (默认为当前目录)" />
-                <button id="loadDirectoryBtn">📂 加载目录</button>
-                <button id="refreshBtn">🔄 刷新</button>
-            </div>
-        </header>
-
-        <!-- 主内容区域 -->
-        <main class="main-content">
-            <!-- 左侧目录树 -->
-            <aside class="sidebar">
-                <div class="sidebar-header">
-                    <h3>📁 目录结构</h3>
-                    <div class="current-path" id="currentPath">当前目录: 未加载</div>
-                </div>
-                <div class="tree-container">
-                    <div id="directoryTree" class="directory-tree">
-                        <div class="loading">点击"加载目录"开始浏览...</div>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- 右侧内容显示区域 -->
-            <section class="content-area">
-                <div class="content-header">
-                    <h3 id="currentFileName">📄 文档内容</h3>
-                    <div class="content-actions">
-                        <button id="toggleRawMode">🔍 查看源码</button>
-                    </div>
-                </div>
-                <div class="content-body">
-                    <div id="markdownContent" class="markdown-content">
-                        <div class="welcome">
-                            <h2>👋 欢迎使用Markdown文档查看器</h2>
-                            <p>请从左侧目录树中选择一个markdown文件开始阅读。</p>
-                            <h3>使用说明：</h3>
-                            <ul>
-                                <li>在顶部输入框中输入目录路径，点击"加载目录"</li>
-                                <li>左侧会显示该目录的树形结构，只显示文件夹和.md文件</li>
-                                <li>点击.md文件可以在右侧查看渲染后的内容</li>
-                                <li>点击"查看源码"可以切换查看原始markdown内容</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <!-- 加载指示器 -->
-    <div id="loadingIndicator" class="loading-indicator">
-        <div class="spinner"></div>
-        <div>加载中...</div>
-    </div>
-
+    <!-- 自定义脚本 -->
     <script src="script.js"></script>
 </body>
 </html>
-

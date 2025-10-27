@@ -55,21 +55,31 @@ function buildDirectoryTree(dirPath, relativePath = '') {
   return items;
 }
 
+// 设置固定的文档目录路径
+const DOCS_DIR = path.join(__dirname, 'docs');
+
+// 确保文档目录存在
+if (!fs.existsSync(DOCS_DIR)) {
+  fs.mkdirSync(DOCS_DIR, { recursive: true });
+  // 如果目录不存在，复制samples目录内容到docs目录作为示例
+  if (fs.existsSync(path.join(__dirname, 'samples'))) {
+    const sampleFiles = fs.readdirSync(path.join(__dirname, 'samples'));
+    sampleFiles.forEach(file => {
+      const srcPath = path.join(__dirname, 'samples', file);
+      const destPath = path.join(DOCS_DIR, file);
+      fs.copyFileSync(srcPath, destPath);
+    });
+  }
+}
+
 // API路由：获取目录树结构
 app.get('/api/tree', (req, res) => {
-  const targetDir = req.query.dir || process.cwd(); // 默认当前工作目录
-  
   try {
-    // 验证目录是否存在
-    if (!fs.existsSync(targetDir)) {
-      return res.status(404).json({ error: '指定目录不存在' });
-    }
-    
-    const tree = buildDirectoryTree(targetDir);
+    const tree = buildDirectoryTree(DOCS_DIR);
     res.json({
       success: true,
       data: {
-        rootPath: targetDir,
+        rootPath: DOCS_DIR,
         tree: tree
       }
     });
@@ -84,7 +94,6 @@ app.get('/api/tree', (req, res) => {
 // API路由：获取markdown文档内容
 app.get('/api/markdown', (req, res) => {
   const filePath = req.query.path;
-  const baseDir = req.query.baseDir || process.cwd();
   
   if (!filePath) {
     return res.status(400).json({ error: '缺少文件路径参数' });
@@ -92,10 +101,10 @@ app.get('/api/markdown', (req, res) => {
   
   try {
     // 构建完整文件路径
-    const fullPath = path.resolve(baseDir, filePath);
+    const fullPath = path.resolve(DOCS_DIR, filePath);
     
     // 安全检查：确保文件在指定目录内
-    const normalizedBase = path.resolve(baseDir);
+    const normalizedBase = path.resolve(DOCS_DIR);
     const normalizedFile = path.resolve(fullPath);
     if (!normalizedFile.startsWith(normalizedBase)) {
       return res.status(403).json({ error: '访问被拒绝：文件路径不安全' });
@@ -119,7 +128,8 @@ app.get('/api/markdown', (req, res) => {
       data: {
         path: filePath,
         content: content,
-        fullPath: fullPath
+        fullPath: fullPath,
+        name: path.basename(filePath)
       }
     });
   } catch (error) {

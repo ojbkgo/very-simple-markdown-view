@@ -1,14 +1,15 @@
 # 简易Markdown文档查看器
 
-一个简单的基于Node.js的Markdown文档查看器，支持目录树浏览和Markdown文档渲染。
+一个简单的基于Node.js的Markdown文档查看器，使用Vue和Element Plus构建，支持目录树浏览和标签页式Markdown文档渲染。
 
 ## 功能特点
 
-- 📁 浏览指定目录的文件结构（仅显示目录和Markdown文件）
-- 📝 查看并渲染Markdown文档
-- 🔍 支持查看Markdown原始代码
+- 📁 浏览固定文档目录的文件结构（仅显示目录和Markdown文件）
+- 📝 使用标签页模式查看并渲染Markdown文档
+- 🔍 支持切换查看Markdown原始代码
 - 🌐 基于Express的轻量级服务器
-- 💻 响应式UI设计，适配桌面和移动设备
+- 💻 使用Vue 3和Element Plus构建的现代UI
+- 🖥️ 精简紧凑的左侧目录树
 
 ## 快速开始
 
@@ -34,22 +35,22 @@ npm run dev
 
 ## 使用方法
 
-1. 在顶部输入框中输入要浏览的目录路径（绝对路径）
-2. 点击"加载目录"按钮加载目录结构
+1. 启动服务器后，访问 http://localhost:3000
+2. 服务器会自动加载项目中的 `/docs` 目录下的Markdown文件
 3. 在左侧目录树中浏览文件和文件夹
-4. 点击Markdown文件（.md后缀）在右侧查看渲染后的内容
-5. 点击"查看源码"按钮可以切换查看原始Markdown内容
+4. 点击Markdown文件（.md后缀）在右侧标签页中查看渲染后的内容
+5. 使用标签页顶部的开关可以切换查看原始Markdown内容
+6. 可以同时打开多个文档，使用标签页切换浏览
 
 ## API接口
 
 ### 获取目录树结构
 
 ```
-GET /api/tree?dir=<目录路径>
+GET /api/tree
 ```
 
-参数：
-- `dir`: 要获取结构的目录路径（可选，默认为当前工作目录）
+无需参数，API将返回固定的docs目录结构
 
 返回示例：
 ```json
@@ -83,12 +84,11 @@ GET /api/tree?dir=<目录路径>
 ### 获取Markdown文档内容
 
 ```
-GET /api/markdown?path=<文件路径>&baseDir=<基础目录>
+GET /api/markdown?path=<文件路径>
 ```
 
 参数：
-- `path`: 文件的相对路径
-- `baseDir`: 基础目录（可选，默认为当前工作目录）
+- `path`: 文件在docs目录中的相对路径
 
 返回示例：
 ```json
@@ -105,7 +105,7 @@ GET /api/markdown?path=<文件路径>&baseDir=<基础目录>
 ## 技术栈
 
 - 后端：Node.js, Express
-- 前端：原生JavaScript, CSS
+- 前端：Vue 3, Element Plus
 - Markdown渲染：[marked.js](https://marked.js.org/)
 - 代码高亮：[highlight.js](https://highlightjs.org/)
 
