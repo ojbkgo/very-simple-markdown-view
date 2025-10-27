@@ -1,0 +1,146 @@
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const cors = require('cors');
+
+const app = express();
+const PORT = 3000;
+
+// 中间件
+app.use(cors());
+app.use(express.json());
+app.use(express.static('ui')); // 静态文件服务
+
+// 递归扫描目录，构建树形结构
+function buildDirectoryTree(dirPath, relativePath = '') {
+  const items = [];
+  
+  try {
+    const files = fs.readdirSync(dirPath);
+    
+    // 先处理目录，再处理文件
+    const directories = [];
+    const markdownFiles = [];
+    
+    files.forEach(file => {
+      const fullPath = path.join(dirPath, file);
+      const relativeItemPath = path.join(relativePath, file);
+      const stat = fs.statSync(fullPath);
+      
+      if (stat.isDirectory()) {
+        // 跳过隐藏目录和node_modules等
+        if (!file.startsWith('.') && file !== 'node_modules' && file !== 'ui') {
+          directories.push({
+            name: file,
+            type: 'directory',
+            path: relativeItemPath,
+            children: buildDirectoryTree(fullPath, relativeItemPath)
+          });
+        }
+      } else if (file.endsWith('.md')) {
+        markdownFiles.push({
+          name: file,
+          type: 'file',
+          path: relativeItemPath
+        });
+      }
+    });
+    
+    // 合并目录和文件
+    items.push(...directories, ...markdownFiles);
+  } catch (error) {
+    console.error(`Error reading directory ${dirPath}:`, error.message);
+  }
+  
+  return items;
+}
+
+// API路由：获取目录树结构
+app.get('/api/tree', (req, res) => {
+  const targetDir = req.query.dir || process.cwd(); // 默认当前工作目录
+  
+  try {
+    // 验证目录是否存在
+    if (!fs.existsSync(targetDir)) {
+      return res.status(404).json({ error: '指定目录不存在' });
+    }
+    
+    const tree = buildDirectoryTree(targetDir);
+    res.json({
+      success: true,
+      data: {
+        rootPath: targetDir,
+        tree: tree
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: '读取目录结构失败: ' + error.message 
+    });
+  }
+});
+
+// API路由：获取markdown文档内容
+app.get('/api/markdown', (req, res) => {
+  const filePath = req.query.path;
+  const baseDir = req.query.baseDir || process.cwd();
+  
+  if (!filePath) {
+    return res.status(400).json({ error: '缺少文件路径参数' });
+  }
+  
+  try {
+    // 构建完整文件路径
+    const fullPath = path.resolve(baseDir, filePath);
+    
+    // 安全检查：确保文件在指定目录内
+    const normalizedBase = path.resolve(baseDir);
+    const normalizedFile = path.resolve(fullPath);
+    if (!normalizedFile.startsWith(normalizedBase)) {
+      return res.status(403).json({ error: '访问被拒绝：文件路径不安全' });
+    }
+    
+    // 检查文件是否存在
+    if (!fs.existsSync(fullPath)) {
+      return res.status(404).json({ error: '文件不存在' });
+    }
+    
+    // 检查是否为markdown文件
+    if (!fullPath.endsWith('.md')) {
+      return res.status(400).json({ error: '只支持markdown文件' });
+    }
+    
+    // 读取文件内容
+    const content = fs.readFileSync(fullPath, 'utf8');
+    
+    res.json({
+      success: true,
+      data: {
+        path: filePath,
+        content: content,
+        fullPath: fullPath
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: '读取文件失败: ' + error.message 
+    });
+  }
+});
+
+// 默认路由：返回主页
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'ui', 'index.html'));
+});
+
+// 启动服务器
+app.listen(PORT, () => {
+  console.log(`🚀 Markdown查看器服务已启动`);
+  console.log(`📂 访问地址: http://localhost:${PORT}`);
+  console.log(`🌐 API端点:`);
+  console.log(`   - GET /api/tree?dir=<目录路径> - 获取目录树`);
+  console.log(`   - GET /api/markdown?path=<文件路径>&baseDir=<基础目录> - 获取markdown内容`);
+});
+

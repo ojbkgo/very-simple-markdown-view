@@ -1,0 +1,122 @@
+# 简易Markdown文档查看器
+
+一个简单的基于Node.js的Markdown文档查看器，支持目录树浏览和Markdown文档渲染。
+
+## 功能特点
+
+- 📁 浏览指定目录的文件结构（仅显示目录和Markdown文件）
+- 📝 查看并渲染Markdown文档
+- 🔍 支持查看Markdown原始代码
+- 🌐 基于Express的轻量级服务器
+- 💻 响应式UI设计，适配桌面和移动设备
+
+## 快速开始
+
+### 安装依赖
+
+```bash
+npm install
+```
+
+### 启动服务器
+
+```bash
+npm start
+```
+
+或者使用开发模式（自动重启）：
+
+```bash
+npm run dev
+```
+
+启动后访问 [http://localhost:3000](http://localhost:3000) 即可使用。
+
+## 使用方法
+
+1. 在顶部输入框中输入要浏览的目录路径（绝对路径）
+2. 点击"加载目录"按钮加载目录结构
+3. 在左侧目录树中浏览文件和文件夹
+4. 点击Markdown文件（.md后缀）在右侧查看渲染后的内容
+5. 点击"查看源码"按钮可以切换查看原始Markdown内容
+
+## API接口
+
+### 获取目录树结构
+
+```
+GET /api/tree?dir=<目录路径>
+```
+
+参数：
+- `dir`: 要获取结构的目录路径（可选，默认为当前工作目录）
+
+返回示例：
+```json
+{
+  "success": true,
+  "data": {
+    "rootPath": "/path/to/directory",
+    "tree": [
+      {
+        "name": "docs",
+        "type": "directory",
+        "path": "docs",
+        "children": [
+          {
+            "name": "guide.md",
+            "type": "file",
+            "path": "docs/guide.md"
+          }
+        ]
+      },
+      {
+        "name": "README.md",
+        "type": "file",
+        "path": "README.md"
+      }
+    ]
+  }
+}
+```
+
+### 获取Markdown文档内容
+
+```
+GET /api/markdown?path=<文件路径>&baseDir=<基础目录>
+```
+
+参数：
+- `path`: 文件的相对路径
+- `baseDir`: 基础目录（可选，默认为当前工作目录）
+
+返回示例：
+```json
+{
+  "success": true,
+  "data": {
+    "path": "docs/guide.md",
+    "content": "# 指南\n\n这是一个示例Markdown文档...",
+    "fullPath": "/path/to/directory/docs/guide.md"
+  }
+}
+```
+
+## 技术栈
+
+- 后端：Node.js, Express
+- 前端：原生JavaScript, CSS
+- Markdown渲染：[marked.js](https://marked.js.org/)
+- 代码高亮：[highlight.js](https://highlightjs.org/)
+
+## 安全注意事项
+
+该应用包含文件系统访问功能，在生产环境中使用时请注意：
+
+1. 添加适当的身份验证和授权机制
+2. 限制可访问的目录范围
+3. 避免暴露敏感文件或目录
+
+## 许可证
+
+MIT
