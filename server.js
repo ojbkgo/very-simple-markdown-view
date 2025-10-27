@@ -96,6 +96,30 @@ if (!fs.existsSync(DOCS_DIR)) {
   }
 }
 
+// 获取特定目录的内容
+function getDirectoryContent(dirPath, relativeDirPath = '') {
+  try {
+    const fullPath = path.join(DOCS_DIR, relativeDirPath);
+    
+    // 安全检查：确保目录在DOCS_DIR内
+    const normalizedBase = path.resolve(DOCS_DIR);
+    const normalizedDir = path.resolve(fullPath);
+    if (!normalizedDir.startsWith(normalizedBase)) {
+      return { error: '访问被拒绝：目录路径不安全' };
+    }
+    
+    // 检查目录是否存在
+    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isDirectory()) {
+      return { error: '目录不存在' };
+    }
+    
+    return buildDirectoryTree(fullPath, relativeDirPath);
+  } catch (error) {
+    console.error(`Error reading directory ${dirPath}:`, error.message);
+    return { error: error.message };
+  }
+}
+
 // API路由：获取目录树结构
 app.get('/api/tree', (req, res) => {
   try {
@@ -105,6 +129,34 @@ app.get('/api/tree', (req, res) => {
       data: {
         rootPath: DOCS_DIR,
         tree: tree
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: '读取目录结构失败: ' + error.message 
+    });
+  }
+});
+
+// API路由：获取特定目录的内容
+app.get('/api/directory/*', (req, res) => {
+  try {
+    const dirPath = req.params[0] || '';
+    const content = getDirectoryContent(DOCS_DIR, dirPath);
+    
+    if (content.error) {
+      return res.status(404).json({
+        success: false,
+        error: content.error
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        path: dirPath,
+        content: content
       }
     });
   } catch (error) {
@@ -163,6 +215,16 @@ app.get('/api/docs/*', (req, res) => {
 
 // 默认路由：返回主页
 app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'ui', 'index.html'));
+});
+
+// 浏览目录路由
+app.get('/browse/*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'ui', 'index.html'));
+});
+
+// 查看文档路由
+app.get('/view/*', (req, res) => {
   res.sendFile(path.join(__dirname, 'ui', 'index.html'));
 });
 

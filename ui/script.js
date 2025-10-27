@@ -15,16 +15,62 @@ marked.setOptions({
   gfm: true
 });
 
-// 注册Element Plus图标组件
+// 解析URL路径
+function parseUrl() {
+  const path = window.location.pathname;
+  
+  // 浏览目录模式
+  if (path.startsWith('/browse/')) {
+    return {
+      mode: 'browse',
+      path: path.substring(8) // 去掉 '/browse/' 前缀
+    };
+  }
+  
+  // 查看文件模式
+  if (path.startsWith('/view/')) {
+    return {
+      mode: 'view',
+      path: path.substring(6) // 去掉 '/view/' 前缀
+    };
+  }
+  
+  // 默认模式
+  return {
+    mode: 'browse',
+    path: ''
+  };
+}
+
+// 生成路径部分
+function generatePathParts(path) {
+  if (!path) return [];
+  
+  const parts = path.split('/');
+  const result = [];
+  
+  let currentPath = '';
+  for (let i = 0; i < parts.length; i++) {
+    currentPath = currentPath ? `${currentPath}/${parts[i]}` : parts[i];
+    result.push({
+      name: parts[i],
+      path: currentPath
+    });
+  }
+  
+  return result;
+}
+
+// 注册Vue应用
 const app = Vue.createApp({
   data() {
     return {
-      // 树形数据
-      treeData: [],
-      defaultProps: {
-        children: 'children',
-        label: 'name'
-      },
+      // 当前路径
+      currentPath: '',
+      // 路径部分
+      pathParts: [],
+      // 当前目录内容
+      directoryContent: [],
       // 打开的标签页
       openTabs: [],
       // 当前激活的标签页
@@ -34,57 +80,83 @@ const app = Vue.createApp({
     };
   },
   
-  mounted() {
-    // 加载目录树
-    this.loadDirectoryTree();
+  created() {
+    // 解析URL
+    const urlInfo = parseUrl();
+    this.currentPath = urlInfo.path;
+    this.pathParts = generatePathParts(urlInfo.path);
+    
+    // 加载内容
+    this.loadContent(urlInfo);
+    
+    // 监听URL变化
+    window.addEventListener('popstate', () => {
+      const newUrlInfo = parseUrl();
+      this.currentPath = newUrlInfo.path;
+      this.pathParts = generatePathParts(newUrlInfo.path);
+      this.loadContent(newUrlInfo);
+    });
   },
   
   methods: {
-    // 加载目录树
-    async loadDirectoryTree() {
+    // 加载内容（目录或文件）
+    async loadContent(urlInfo) {
       this.loading = true;
       
+      if (urlInfo.mode === 'browse') {
+        // 加载目录内容
+        await this.loadDirectoryContent(urlInfo.path);
+      } else if (urlInfo.mode === 'view') {
+        // 加载文件内容
+        await this.loadMarkdownFile(urlInfo.path);
+      }
+      
+      this.loading = false;
+    },
+    
+    // 加载目录内容
+    async loadDirectoryContent(dirPath) {
       try {
-        const response = await fetch('/api/tree');
+        const response = await fetch(`/api/directory/${dirPath}`);
         const result = await response.json();
         
         if (result.success) {
-          this.treeData = result.data.tree;
+          this.directoryContent = result.data.content;
         } else {
           this.$message.error('加载目录失败: ' + result.error);
+          this.directoryContent = [];
         }
       } catch (error) {
         console.error('加载目录失败:', error);
         this.$message.error('加载目录失败: ' + error.message);
-      } finally {
-        this.loading = false;
+        this.directoryContent = [];
       }
     },
     
-    // 处理树节点点击
-    async handleNodeClick(data) {
-      // 只处理文件类型的节点
-      if (data.type !== 'file') return;
-      
+    // 处理文件点击
+    async handleFileClick(fileData) {
       // 检查是否已经打开
-      const existingTab = this.openTabs.find(tab => tab.path === data.path);
+      const existingTab = this.openTabs.find(tab => tab.path === fileData.path);
       
       if (existingTab) {
         // 如果已经打开，切换到该标签
-        this.activeTab = data.path;
+        this.activeTab = fileData.path;
       } else {
         // 否则加载文件内容
-        await this.loadMarkdownFile(data);
+        await this.loadMarkdownFile(fileData.path);
       }
+      
+      // 更新URL，但不触发页面刷新
+      window.history.pushState(null, '', `/view/${fileData.path}`);
     },
     
     // 加载Markdown文件
-    async loadMarkdownFile(fileData) {
+    async loadMarkdownFile(filePath) {
       this.loading = true;
       
       try {
-        // 使用新的路径格式API
-        const response = await fetch(`/api/docs/${fileData.path}`);
+        // 使用路径格式API
+        const response = await fetch(`/api/docs/${filePath}`);
         const result = await response.json();
         
         if (result.success) {
@@ -94,7 +166,7 @@ const app = Vue.createApp({
           // 创建新标签
           const newTab = {
             name: result.data.name,
-            path: fileData.path,
+            path: filePath,
             content: result.data.content,
             renderedContent: renderedContent,
             isRawMode: false
@@ -104,7 +176,7 @@ const app = Vue.createApp({
           this.openTabs.push(newTab);
           
           // 激活新标签
-          this.activeTab = fileData.path;
+          this.activeTab = filePath;
           
           // 在下一个事件循环中高亮代码块
           this.$nextTick(() => {
@@ -159,6 +231,13 @@ const app = Vue.createApp({
           // 否则清空激活标签
           else {
             this.activeTab = '';
+          }
+          
+          // 如果关闭的是当前查看的文件，更新URL为当前目录
+          if (window.location.pathname === `/view/${targetPath}`) {
+            // 提取目录路径
+            const dirPath = targetPath.split('/').slice(0, -1).join('/');
+            window.history.pushState(null, '', `/browse/${dirPath}`);
           }
         }
         

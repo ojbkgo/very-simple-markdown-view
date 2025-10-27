@@ -9,30 +9,45 @@
     <!-- 引入highlight.js样式 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
     <!-- 自定义样式 -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
     <div id="app">
         <div class="container">
             <!-- 左侧目录树 -->
             <aside class="sidebar">
-                <el-tree
-                    ref="tree"
-                    :data="treeData"
-                    :props="defaultProps"
-                    :highlight-current="true"
-                    node-key="path"
-                    :expand-on-click-node="false"
-                    @node-click="handleNodeClick"
-                >
-                    <template #default="{ node, data }">
-                        <span class="custom-tree-node">
-                            <el-icon v-if="data.type === 'directory'"><folder /></el-icon>
-                            <el-icon v-else><document /></el-icon>
-                            <span>{{ node.label }}</span>
-                        </span>
-                    </template>
-                </el-tree>
+                <div class="directory-nav">
+                    <div v-if="currentPath" class="breadcrumb">
+                        <a href="/" class="breadcrumb-item">首页</a>
+                        <template v-for="(part, index) in pathParts" :key="index">
+                            <span class="breadcrumb-separator">/</span>
+                            <a :href="'/browse/' + part.path" class="breadcrumb-item">{{ part.name }}</a>
+                        </template>
+                    </div>
+                    <div class="directory-list">
+                        <div v-if="loading" class="loading-text">加载中...</div>
+                        <template v-else>
+                            <div v-for="item in directoryContent" :key="item.path" class="directory-item">
+                                <a v-if="item.type === 'directory'" 
+                                   :href="'/browse/' + item.path" 
+                                   class="directory-link">
+                                    <i class="folder-icon">📁</i>
+                                    <span>{{ item.name }}</span>
+                                </a>
+                                <a v-else 
+                                   :href="'/view/' + item.path" 
+                                   class="file-link"
+                                   @click.prevent="handleFileClick(item)">
+                                    <i class="file-icon">📄</i>
+                                    <span>{{ item.name }}</span>
+                                </a>
+                            </div>
+                            <div v-if="directoryContent.length === 0" class="empty-directory">
+                                此目录为空
+                            </div>
+                        </template>
+                    </div>
+                </div>
             </aside>
 
             <!-- 右侧内容区域 -->
@@ -70,6 +85,8 @@
 
     <!-- 引入Vue 3 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- 引入Vue Router -->
+    <script src="https://unpkg.com/vue-router@4"></script>
     <!-- 引入Element Plus -->
     <script src="https://unpkg.com/element-plus"></script>
     <!-- 引入Element Plus图标 -->
@@ -79,6 +96,6 @@
     <!-- 引入highlight.js用于代码高亮 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <!-- 自定义脚本 -->
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
 </body>
 </html>
