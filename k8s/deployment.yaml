@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: markdown-view
+  labels:
+    app: markdown-view
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: markdown-view
+  template:
+    metadata:
+      labels:
+        app: markdown-view
+    spec:
+      containers:
+      - name: markdown-view
+        image: registry.cn-hangzhou.aliyuncs.com/meeya/very-simple-markdown-view:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+          requests:
+            cpu: "200m"
+            memory: "256Mi"
+        volumeMounts:
+        - name: docs-volume
+          mountPath: /app/docs
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: docs-volume
+        hostPath:
+          # 宿主机目录路径，实际部署时需要替换
+          path: /data/home/Devspace/myprj/docs
+          type: Directory

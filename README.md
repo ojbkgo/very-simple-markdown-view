@@ -127,6 +127,80 @@ GET /api/docs/<文件路径>
 - Markdown渲染：[marked.js](https://marked.js.org/)
 - 代码高亮：[highlight.js](https://highlightjs.org/)
 
+## Docker部署
+
+项目提供了Dockerfile用于构建Docker镜像。
+
+### 构建并推送镜像
+
+使用提供的脚本构建并推送镜像到阿里云容器镜像服务：
+
+```bash
+# 确保已登录阿里云容器镜像服务
+docker login registry.cn-hangzhou.aliyuncs.com
+
+# 构建并推送镜像
+./build-and-push.sh
+```
+
+### 手动构建
+
+```bash
+# 构建镜像
+docker build -t registry.cn-hangzhou.aliyuncs.com/meeya/very-simple-markdown-view:latest .
+
+# 推送镜像
+docker push registry.cn-hangzhou.aliyuncs.com/meeya/very-simple-markdown-view:latest
+```
+
+### 本地运行Docker容器
+
+```bash
+# 创建本地目录存放Markdown文件
+mkdir -p ~/markdown-docs
+
+# 运行容器
+docker run -d -p 3000:3000 -v ~/markdown-docs:/app/docs --name markdown-view registry.cn-hangzhou.aliyuncs.com/meeya/very-simple-markdown-view:latest
+```
+
+## Kubernetes部署
+
+项目提供了Kubernetes部署文件，位于`k8s`目录下。
+
+### 部署到Kubernetes集群
+
+使用提供的脚本一键部署：
+
+```bash
+./deploy.sh
+```
+
+### 手动部署
+
+```bash
+# 应用所有Kubernetes配置
+kubectl apply -k ./k8s
+
+# 检查部署状态
+kubectl get pods -l app=markdown-view
+```
+
+### Kubernetes资源说明
+
+- **Deployment**: 部署应用程序，并将宿主机目录挂载到容器的docs目录
+- **Service**: 创建ClusterIP服务，暴露应用程序
+- **Ingress**: 配置域名访问，使用docs.meeya.club
+
+> **注意**: 部署前需要在`k8s/deployment.yaml`文件中修改宿主机目录路径
+
+### 访问应用
+
+部署完成后，可以通过以下URL访问应用：
+
+```
+http://docs.meeya.club
+```
+
 ## 安全注意事项
 
 该应用包含文件系统访问功能，在生产环境中使用时请注意：
