@@ -58,17 +58,41 @@ function buildDirectoryTree(dirPath, relativePath = '') {
 // 设置固定的文档目录路径
 const DOCS_DIR = path.join(__dirname, 'docs');
 
+// 递归复制目录函数
+function copyDirRecursively(src, dest) {
+  // 确保目标目录存在
+  if (!fs.existsSync(dest)) {
+    fs.mkdirSync(dest, { recursive: true });
+  }
+  
+  // 读取源目录内容
+  const entries = fs.readdirSync(src, { withFileTypes: true });
+  
+  // 遍历并复制每个项目
+  for (let entry of entries) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    
+    // 如果是目录，递归复制
+    if (entry.isDirectory()) {
+      // 跳过隐藏目录和node_modules等
+      if (!entry.name.startsWith('.') && entry.name !== 'node_modules' && entry.name !== 'ui') {
+        copyDirRecursively(srcPath, destPath);
+      }
+    } 
+    // 如果是文件，直接复制
+    else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
 // 确保文档目录存在
 if (!fs.existsSync(DOCS_DIR)) {
   fs.mkdirSync(DOCS_DIR, { recursive: true });
   // 如果目录不存在，复制samples目录内容到docs目录作为示例
   if (fs.existsSync(path.join(__dirname, 'samples'))) {
-    const sampleFiles = fs.readdirSync(path.join(__dirname, 'samples'));
-    sampleFiles.forEach(file => {
-      const srcPath = path.join(__dirname, 'samples', file);
-      const destPath = path.join(DOCS_DIR, file);
-      fs.copyFileSync(srcPath, destPath);
-    });
+    copyDirRecursively(path.join(__dirname, 'samples'), DOCS_DIR);
   }
 }
 
@@ -91,15 +115,12 @@ app.get('/api/tree', (req, res) => {
   }
 });
 
-// API路由：获取markdown文档内容
-app.get('/api/markdown', (req, res) => {
-  const filePath = req.query.path;
-  
-  if (!filePath) {
-    return res.status(400).json({ error: '缺少文件路径参数' });
-  }
-  
+// API路由：获取markdown文档内容 - 使用路径形式
+app.get('/api/docs/*', (req, res) => {
   try {
+    // 获取文件路径（从/api/docs/后面的部分）
+    const filePath = req.params[0];
+    
     // 构建完整文件路径
     const fullPath = path.resolve(DOCS_DIR, filePath);
     
@@ -145,12 +166,24 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'ui', 'index.html'));
 });
 
+// 保留旧的API路由以兼容现有代码（将在未来版本中移除）
+app.get('/api/markdown', (req, res) => {
+  const filePath = req.query.path;
+  
+  if (!filePath) {
+    return res.status(400).json({ error: '缺少文件路径参数' });
+  }
+  
+  // 重定向到新的API路径
+  res.redirect(307, `/api/docs/${filePath}`);
+});
+
 // 启动服务器
 app.listen(PORT, () => {
   console.log(`🚀 Markdown查看器服务已启动`);
   console.log(`📂 访问地址: http://localhost:${PORT}`);
   console.log(`🌐 API端点:`);
-  console.log(`   - GET /api/tree?dir=<目录路径> - 获取目录树`);
-  console.log(`   - GET /api/markdown?path=<文件路径>&baseDir=<基础目录> - 获取markdown内容`);
+  console.log(`   - GET /api/tree - 获取目录树`);
+  console.log(`   - GET /api/docs/<文件路径> - 获取markdown内容`);
 });
 

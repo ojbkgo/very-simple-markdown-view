@@ -83,11 +83,8 @@ const app = Vue.createApp({
       this.loading = true;
       
       try {
-        const params = new URLSearchParams({
-          path: fileData.path
-        });
-        
-        const response = await fetch(`/api/markdown?${params}`);
+        // 使用新的路径格式API
+        const response = await fetch(`/api/docs/${fileData.path}`);
         const result = await response.json();
         
         if (result.success) {

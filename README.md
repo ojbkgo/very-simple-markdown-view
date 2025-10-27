@@ -5,6 +5,7 @@
 ## 功能特点
 
 - 📁 浏览固定文档目录的文件结构（仅显示目录和Markdown文件）
+- 📂 支持多层嵌套目录结构，在左侧树形菜单中正确显示层级
 - 📝 使用标签页模式查看并渲染Markdown文档
 - 🔍 支持切换查看Markdown原始代码
 - 🌐 基于Express的轻量级服务器
@@ -84,11 +85,12 @@ GET /api/tree
 ### 获取Markdown文档内容
 
 ```
-GET /api/markdown?path=<文件路径>
+GET /api/docs/<文件路径>
 ```
 
-参数：
-- `path`: 文件在docs目录中的相对路径
+示例：
+- `GET /api/docs/guide.md` - 获取docs目录下的guide.md文件
+- `GET /api/docs/test/测试.md` - 获取docs/test目录下的测试.md文件
 
 返回示例：
 ```json
